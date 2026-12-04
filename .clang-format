@@ -8,3 +8,4 @@ IncludeCategories:
     Priority: 1
   - Regex: '^".*"'
     Priority: 2
+IndentPPDirectives: AfterHash

@@ -13,6 +13,7 @@
 - namespace change: bpbx -> bbx
 - address volume disparities
 - add aliases? parameter for all wave-type instruments
+- return status for sample rate change (in case of allocation error)
 
 - bpbxsyn_synth_run_stereo:
     i may add stereo support to samples

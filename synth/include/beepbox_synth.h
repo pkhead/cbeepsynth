@@ -396,8 +396,8 @@ typedef int (*bbxs_writer_f)(const void *data, size_t size, void *userdata);
  * @param [in] data Pointer to the buffer which will be written to.
  * @param size      The number of bytes to read.
  * @param userdata  An opaque pointer supplied by the user.
- * @return 0 to indicate that all bytes were successfully read.
-           Non-zero otherwise.
+ * @return 0 to indicate that all desired bytes were successfully read. Non-zero
+ *         otherwise.
  */
 typedef int (*bbxs_reader_f)(void *data, size_t size, void *userdata);
 
@@ -599,8 +599,8 @@ BBXS_API int bbxs_synth_set_param_int(bbxs_synth_s *inst, uint32_t param,
  * @brief Set an instrument's parameter to a floating-point value.
  *
  * Set an instrument's parameter to a double-precision floating-point value. If
- * the underlying type of the parameter is an integer type, this function will
- * fail.
+ * the underlying type of the parameter is an integer type, the value will be
+ * truncated.
  *
  * @note It is only safe to call this function from the audio thread.
  *
@@ -772,7 +772,7 @@ BBXS_API void bbxs_synth_set_exstate(bbxs_synth_s *inst, const void *buffer);
  * @param inst     Pointer to the synth instance.
  * @param writer   Writer callback function.
  * @param userdata Opaque pointer to pass to the writer function.
- * @return Non-zero on success, and zero on failure.
+ * @return @ref bbxs_serialize_status_e indicating return status.
  */
 BBXS_API bbxs_serialize_status_e bbxs_synth_serialize_exstate(
     bbxs_synth_s *inst, bbxs_writer_f writer, void *userdata);
@@ -783,7 +783,7 @@ BBXS_API bbxs_serialize_status_e bbxs_synth_serialize_exstate(
  * @param inst     Pointer to the synth instance.
  * @param reader   Reader callback function.
  * @param userdata Opaque pointer to pass to the reader function.
- * @return Non-zero on success, and zero on failure.
+ * @return @ref bbxs_serialize_status_e indicating return status.
  */
 BBXS_API bbxs_serialize_status_e bbxs_synth_deserialize_exstate(
     bbxs_synth_s *inst, bbxs_reader_f reader, void *userdata);

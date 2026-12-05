@@ -22,7 +22,7 @@
 #define HARMONICS_MOD_COUNT 1
 
 #if UNISON_MAX_VOICES != 2
-#error UNSION_MAX_VOICES must be 2; code in this file assumes that fact
+#    error UNSION_MAX_VOICES must be 2; code in this file assumes that fact
 #endif
 
 typedef struct {
@@ -401,12 +401,12 @@ static void custom_chip_prepare_wave(custom_chip_inst_s *inst) {
     const size_t wave_len = BBXS_CUSTOM_CHIP_WAVE_LENGTH;
 
     // convert wave from exstate to float
-    for (int i = 0; i < wave_len; ++i)
+    for (size_t i = 0; i < wave_len; ++i)
         wave[i] = (float)wave_int[i];
 
     // obtain DC offset of wave
     double sum = 0;
-    for (int i = 0; i < wave_len; ++i) {
+    for (size_t i = 0; i < wave_len; ++i) {
         sum += wave[i];
     }
     double average = (double)sum / wave_len;
@@ -415,7 +415,7 @@ static void custom_chip_prepare_wave(custom_chip_inst_s *inst) {
     // derivative to get the original wave back but with antialiasing.
     double cumulative = 0.0;
     double wave_prev = 0.0;
-    for (int i = 0; i < wave_len; ++i) {
+    for (size_t i = 0; i < wave_len; ++i) {
         cumulative += wave_prev;
         wave_prev = (double)wave[i] - average;
         wave_integral[i] = (float)cumulative;

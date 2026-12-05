@@ -261,7 +261,7 @@ typedef struct bbxs_param_info {
     const char *name;
     const char *group;
 
-#if defined(__GNUC__) && !defined(__clang__)
+#if defined(__GNUC__)
     __attribute__((nonstring)) // string does not end with NUL terminator
 #endif
     char id[8];

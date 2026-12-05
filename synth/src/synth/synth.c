@@ -441,9 +441,9 @@ static void compute_voice_pre(inst_base_voice_s *const voice,
 
         // i don't get the calculations beepbox/jummbox does.
         // i just did my own thing. It sounds the same i think.
-        double vibrato_phase_tick =
-            compute_data->cur_beat * PARTS_PER_BEAT * TICKS_PER_PART;
-        vibrato_phase_tick *= vibrato_params.speed;
+        //double vibrato_phase_tick =
+        //    compute_data->cur_beat * PARTS_PER_BEAT * TICKS_PER_PART;
+        //vibrato_phase_tick *= vibrato_params.speed;
 
         const double vibrato_time_start = inst->vibrato_time_start;
         const double vibrato_time_end = inst->vibrato_time_end;

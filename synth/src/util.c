@@ -11,7 +11,7 @@ prng_state_s bbxs__random_seeded_state(uint64_t seed) {
     uint64_t s0 = seed + 140242;
     uint64_t s1 = (seed + 95309) * s0 + 493;
 
-    for (int i = 0; i < sizeof JUMP / sizeof *JUMP; i++) {
+    for (size_t i = 0; i < sizeof(JUMP) / sizeof(*JUMP); i++) {
         for (int b = 0; b < 64; b++) {
             if (JUMP[i] & 1ULL << b) {
                 s0 ^= state.s[0];

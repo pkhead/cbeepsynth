@@ -475,6 +475,8 @@ BBXS_API void bbxs_set_log_func(bbxs_context_s *ctx, bbxs_log_f log_func,
 /**
  * @brief Obtain the number of parameters for a given instrument type.
  *
+ * @note This function's behavior is undefined if the type given is invalid.
+ *
  * @param type The BBXS_SYNTH_* enum that identifies the instrument type.
  * @return The number of parameters the instrument type has.
  */
@@ -487,7 +489,7 @@ BBXS_API unsigned int bbxs_synth_param_count(bbxs_synth_type_e type);
  * @param index The BBXS_PARAM_* or BBXS_{inst}_PARAM_* enum that
  *              identifies the parameter.
  * @return The bbxs_param_info_s struct containing information about the
- * parameter.
+ * parameter. NULL if the index given is invalid.
  */
 BBXS_API const bbxs_param_info_s *bbxs_synth_param_info(bbxs_synth_type_e type,
                                                         unsigned int index);
@@ -879,6 +881,8 @@ BBXS_API void bbxs_synth_run(bbxs_synth_s *inst, float *output,
 /**
  * @brief Obtain the number of parameters for a given effect type.
  *
+ * @note This function's behavior is undefined if the type given is invalid.
+ * 
  * @param type The BBXS_EFFECT_* enum that identifies the effect type.
  * @return The number of parameters the effect type has.
  */
@@ -890,6 +894,8 @@ BBXS_API unsigned int bbxs_effect_param_count(bbxs_effect_type_e type);
  * Obtains the number channels that an effect type receives and outputs,
  * respectively. 1 is mono, and 2 is stereo.
  *
+ * @note This function's behavior is undefined if the type given is invalid.
+ *
  * @param      type The BBXS_EFFECT_* enum that identifies the effect type.
  * @param[out] inputs The number of input channels for the given type.
  * @param[out] outputs The number of output channels for the given type.
@@ -900,10 +906,12 @@ BBXS_API void bbxs_effect_channel_info(bbxs_effect_type_e type, int *inputs,
 /**
  * @brief Obtain information for a specific parameter of an effect type.
  *
+ * @note This function's behavior is undefined if the type given is invalid.
+ *
  * @param type  The BBXS_EFFECT_* enum that identifies the instrument type.
  * @param index The BBXS_{effect}_PARAM_* enum that identifies the parameter.
  * @return The bbxs_param_info_s struct containing information about the
- * parameter.
+ * parameter. NULL if the index given is invalid.
  */
 BBXS_API const bbxs_param_info_s *
 bbxs_effect_param_info(bbxs_effect_type_e type, unsigned int index);
@@ -1105,6 +1113,8 @@ BBXS_API void bbxs_effect_run(bbxs_effect_s *effect, float **buffer,
  * a pointer to a a null-terminated UTF8-encoded string. The caller must not
  * modify this string.
  *
+ * @note This function's behavior is undefined if the preset given is not valid.
+ *
  * @param inst The BBXS_ENV_INDEX_* enum that identifies the envelope target.
  * @return The C string on success, and NULL on error.
  */
@@ -1159,6 +1169,8 @@ BBXS_API double bbxs_ticks_fade_out(double setting);
 
 /**
  * @brief Get the vibrato parameters of a vibrato preset.
+ *
+ * @note This function's behavior is undefined if the preset given is not valid.
  *
  * @param      preset The BBXS_VIBRATO_PRESET_* enum that identifies the
  * vibrato preset.

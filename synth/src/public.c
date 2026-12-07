@@ -147,14 +147,16 @@ unsigned int bbxs_synth_param_count(bbxs_synth_type_e type) {
 const bbxs_param_info_s *bbxs_synth_param_info(bbxs_synth_type_e type,
                                                unsigned int index) {
     if (index < BBXS_BASE_PARAM_COUNT) return &bbxs__base_param_info[index];
+    index -= BBXS_BASE_PARAM_COUNT;
 
     assert(synth_vtables[type]);
     assert(memcmp(
-        synth_vtables[type]->param_info[index - BBXS_BASE_PARAM_COUNT].id,
+        synth_vtables[type]->param_info[index].id,
         "\0\0\0\0\0\0\0\0", 8));
-    assert(index - BBXS_BASE_PARAM_COUNT < synth_vtables[type]->param_count);
+    if (index >= synth_vtables[type]->param_count)
+        return NULL;
 
-    return &synth_vtables[type]->param_info[index - BBXS_BASE_PARAM_COUNT];
+    return &synth_vtables[type]->param_info[index];
 }
 
 uint32_t bbxs_synth_effect_toggle_param(bbxs_synthfx_type_e type) {
@@ -590,7 +592,8 @@ const bbxs_param_info_s *bbxs_effect_param_info(bbxs_effect_type_e type,
     assert(effect_vtables[type]);
     assert(memcmp(effect_vtables[type]->param_info[index].id,
                   "\0\0\0\0\0\0\0\0", 8));
-    assert(index < effect_vtables[type]->param_count);
+    if (index >= effect_vtables[type]->param_count)
+        return NULL;
 
     return &effect_vtables[type]->param_info[index];
 }

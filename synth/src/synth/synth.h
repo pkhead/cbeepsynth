@@ -104,9 +104,9 @@ typedef struct {
 
     void (*const inst_get_exstate)(bbxs_synth_s *inst, void *out);
     void (*const inst_set_exstate)(bbxs_synth_s *inst, const void *in);
-    int (*const inst_serialize_exstate)(bbxs_synth_s *inst,
+    bbxs_status_e (*const inst_serialize_exstate)(bbxs_synth_s *inst,
                                         bbxs_writer_f writer, void *ud);
-    int (*const inst_deserialize_exstate)(bbxs_synth_s *inst,
+    bbxs_status_e (*const inst_deserialize_exstate)(bbxs_synth_s *inst,
                                           bbxs_reader_f reader, void *ud);
 } synth_vtable_s;
 // (for c, at least)

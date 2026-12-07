@@ -538,8 +538,9 @@ static void custom_chip_get_exstate(bbxs_synth_s *inst, void *out) {
     *((bbxs_custom_chip_exstate_s *)out) = chip->exstate;
 }
 
-static int custom_chip_serialize_exstate(bbxs_synth_s *inst,
-                                         bbxs_writer_f writer, void *userdata) {
+static bbxs_status_e custom_chip_serialize_exstate(bbxs_synth_s *inst,
+                                                   bbxs_writer_f writer,
+                                                   void *userdata) {
     assert(inst);
     assert(inst->type == BBXS_SYNTH_CUSTOM_CHIP);
     custom_chip_inst_s *const chip = (custom_chip_inst_s *)inst;
@@ -550,14 +551,14 @@ static int custom_chip_serialize_exstate(bbxs_synth_s *inst,
 
     // it's just a byte array so no need to worry about endianness
     if (writer(chip->exstate.wave, sizeof(chip->exstate.wave), userdata))
-        return BBXS_SERIALIZE_STATUS_IO_ERROR;
+        return BBXS_STATUS_IO_ERROR;
 
-    return BBXS_SERIALIZE_STATUS_OK;
+    return BBXS_STATUS_OK;
 }
 
-static int custom_chip_deserialize_exstate(bbxs_synth_s *inst,
-                                           bbxs_reader_f reader,
-                                           void *userdata) {
+static bbxs_status_e custom_chip_deserialize_exstate(bbxs_synth_s *inst,
+                                                     bbxs_reader_f reader,
+                                                     void *userdata) {
     assert(inst);
     assert(inst->type == BBXS_SYNTH_CUSTOM_CHIP);
     custom_chip_inst_s *const chip = (custom_chip_inst_s *)inst;
@@ -573,14 +574,14 @@ static int custom_chip_deserialize_exstate(bbxs_synth_s *inst,
                       "but got %zu instead",
                       sizeof(chip->exstate.wave), read_size);
         assert(false);
-        return BBXS_SERIALIZE_STATUS_INVALID;
+        return BBXS_STATUS_INVALID;
     }
 
     // it's just a byte array so no need to worry about endianness
     if (reader(chip->exstate.wave, sizeof(chip->exstate.wave), userdata))
-        return BBXS_SERIALIZE_STATUS_IO_ERROR;
+        return BBXS_STATUS_IO_ERROR;
 
-    return BBXS_SERIALIZE_STATUS_OK;
+    return BBXS_STATUS_OK;
 }
 
 ////////////////////////////

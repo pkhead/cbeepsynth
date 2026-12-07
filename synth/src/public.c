@@ -7,7 +7,7 @@
 #include "../include/beepbox_synth.h"
 
 #ifndef BBXS_NO_STD_ALLOC
-#include <stdlib.h>
+#    include <stdlib.h>
 #endif
 
 #include "alloc.h"
@@ -61,7 +61,7 @@ static const effect_vtable_s *effect_vtables[BBXS_EFFECT_COUNT] = {
     &bbxs__effect_limiter_vtable,
 };
 
-void bbxs_version(uint32_t *major, uint32_t *minor, uint32_t *revision) {
+void bbxs_version(bbxs_u16 *major, bbxs_u16 *minor, bbxs_u16 *revision) {
     *major = BBXS_VERSION_MAJOR;
     *minor = BBXS_VERSION_MINOR;
     *revision = BBXS_VERSION_REVISION;
@@ -80,7 +80,7 @@ static void std_free(void *ptr, void *ud) {
 #endif
 
 bbxs_context_s *bbxs_context_new(const bbxs_allocator_s *p_alloc,
-                                 uint64_t random_seed) {
+                                 bbxs_u64 random_seed) {
     bbxs_context_s *ctx = NULL;
     bbxs_allocator_s alloc;
 
@@ -136,7 +136,7 @@ void bbxs_set_log_func(bbxs_context_s *ctx, bbxs_log_f log_func,
     ctx->log_userdata = userdata;
 }
 
-unsigned int bbxs_synth_param_count(bbxs_synth_type_e type) {
+bbxs_u32 bbxs_synth_param_count(bbxs_synth_type_e type) {
     const synth_vtable_s *vtable = synth_vtables[type];
     assert(vtable);
 
@@ -145,21 +145,19 @@ unsigned int bbxs_synth_param_count(bbxs_synth_type_e type) {
 }
 
 const bbxs_param_info_s *bbxs_synth_param_info(bbxs_synth_type_e type,
-                                               unsigned int index) {
+                                               bbxs_u32 index) {
     if (index < BBXS_BASE_PARAM_COUNT) return &bbxs__base_param_info[index];
     index -= BBXS_BASE_PARAM_COUNT;
 
     assert(synth_vtables[type]);
-    assert(memcmp(
-        synth_vtables[type]->param_info[index].id,
-        "\0\0\0\0\0\0\0\0", 8));
-    if (index >= synth_vtables[type]->param_count)
-        return NULL;
+    assert(memcmp(synth_vtables[type]->param_info[index].id, "\0\0\0\0\0\0\0\0",
+                  8));
+    if (index >= synth_vtables[type]->param_count) return NULL;
 
     return &synth_vtables[type]->param_info[index];
 }
 
-uint32_t bbxs_synth_effect_toggle_param(bbxs_synthfx_type_e type) {
+bbxs_u32 bbxs_synth_effect_toggle_param(bbxs_synthfx_type_e type) {
     switch (type) {
     case BBXS_SYNTHFX_TRANSITION_TYPE:
         return BBXS_PARAM_ENABLE_TRANSITION_TYPE;
@@ -260,12 +258,13 @@ void bbxs_synth_begin_transport(bbxs_synth_s *inst, double beat, double bpm) {
     inst->arp_time = beat * bbxs__inst_calc_arp_speed(inst->arpeggio_speed);
 }
 
-static int synth_param_helper(const bbxs_synth_s *inst, uint32_t index,
-                              void **addr, bbxs_param_info_s *info) {
+static bbxs_status_e synth_param_helper(const bbxs_synth_s *inst,
+                                        bbxs_u32 index, void **addr,
+                                        bbxs_param_info_s *info) {
     if (index < BBXS_BASE_PARAM_COUNT) {
         *info = bbxs__base_param_info[index];
         *addr = (void *)(((uint8_t *)inst) + bbxs__base_param_offsets[index]);
-        return 0;
+        return BBXS_STATUS_OK;
     }
 
     index -= BBXS_BASE_PARAM_COUNT;
@@ -273,14 +272,15 @@ static int synth_param_helper(const bbxs_synth_s *inst, uint32_t index,
     const synth_vtable_s *vtable = synth_vtables[inst->type];
     assert(vtable);
 
-    if (index >= vtable->param_count) return 1;
+    if (index >= vtable->param_count) return BBXS_STATUS_FAIL;
     *info = vtable->param_info[index];
     *addr = (void *)(((uint8_t *)inst) + vtable->param_addresses[index]);
-    return 0;
+    return BBXS_STATUS_OK;
 }
 
-static inline int set_param_int(void *addr, bbxs_param_info_s info, int value) {
-    int val_clamped = value;
+static inline bbxs_status_e set_param_int(void *addr, bbxs_param_info_s info,
+                                          bbxs_s32 value) {
+    bbxs_s32 val_clamped = value;
     if (info.min_value != info.max_value) {
         val_clamped =
             (int)clampd((double)value, info.min_value, info.max_value);
@@ -300,11 +300,11 @@ static inline int set_param_int(void *addr, bbxs_param_info_s info, int value) {
         break;
     }
 
-    return 0;
+    return BBXS_STATUS_OK;
 }
 
-static inline int set_param_double(void *addr, bbxs_param_info_s info,
-                                   double value) {
+static inline bbxs_status_e set_param_double(void *addr, bbxs_param_info_s info,
+                                             double value) {
     double val_clamped = value;
     if (info.min_value != info.max_value) {
         val_clamped = clampd(value, info.min_value, info.max_value);
@@ -324,11 +324,11 @@ static inline int set_param_double(void *addr, bbxs_param_info_s info,
         break;
     }
 
-    return 0;
+    return BBXS_STATUS_OK;
 }
 
-static inline int get_param_int(void *addr, bbxs_param_info_s info,
-                                int *value) {
+static inline bbxs_status_e get_param_int(void *addr, bbxs_param_info_s info,
+                                          bbxs_s32 *value) {
     switch (info.type) {
     case BBXS_PARAM_UINT8:
         *value = (int)*((uint8_t *)addr);
@@ -339,14 +339,14 @@ static inline int get_param_int(void *addr, bbxs_param_info_s info,
         break;
 
     case BBXS_PARAM_DOUBLE:
-        return 1;
+        return BBXS_STATUS_INVALID;
     }
 
-    return 0;
+    return BBXS_STATUS_OK;
 }
 
-static inline int get_param_double(void *addr, bbxs_param_info_s info,
-                                   double *value) {
+static inline bbxs_status_e get_param_double(void *addr, bbxs_param_info_s info,
+                                             double *value) {
     switch (info.type) {
     case BBXS_PARAM_UINT8:
         *value = (double)*((uint8_t *)addr);
@@ -361,7 +361,7 @@ static inline int get_param_double(void *addr, bbxs_param_info_s info,
         break;
     }
 
-    return 0;
+    return BBXS_STATUS_OK;
 }
 
 #define PARAM_HELPER(helper, func, inst, index, value)                         \
@@ -370,30 +370,31 @@ static inline int get_param_double(void *addr, bbxs_param_info_s info,
     if (helper(inst, index, &addr, &info)) return 1;                           \
     return func(addr, info, value);
 
-int bbxs_synth_set_param_int(bbxs_synth_s *inst, uint32_t index, int value) {
+bbxs_status_e bbxs_synth_set_param_int(bbxs_synth_s *inst, bbxs_u32 index,
+                                       bbxs_s32 value) {
     PARAM_HELPER(synth_param_helper, set_param_int, inst, index, value);
 }
 
-int bbxs_synth_set_param_double(bbxs_synth_s *inst, uint32_t index,
-                                double value) {
+bbxs_status_e bbxs_synth_set_param_double(bbxs_synth_s *inst, bbxs_u32 index,
+                                          double value) {
     PARAM_HELPER(synth_param_helper, set_param_double, inst, index, value);
 }
 
-int bbxs_synth_get_param_int(const bbxs_synth_s *inst, uint32_t index,
-                             int *value) {
+bbxs_status_e bbxs_synth_get_param_int(const bbxs_synth_s *inst, bbxs_u32 index,
+                                       bbxs_s32 *value) {
     PARAM_HELPER(synth_param_helper, get_param_int, inst, index, value);
 }
 
-int bbxs_synth_get_param_double(const bbxs_synth_s *inst, uint32_t index,
-                                double *value) {
+bbxs_status_e bbxs_synth_get_param_double(const bbxs_synth_s *inst,
+                                          bbxs_u32 index, double *value) {
     PARAM_HELPER(synth_param_helper, get_param_double, inst, index, value);
 }
 
-uint8_t bbxs_synth_envelope_count(const bbxs_synth_s *inst) {
+bbxs_u8 bbxs_synth_envelope_count(const bbxs_synth_s *inst) {
     return inst->envelope_count;
 }
 
-bbxs_envelope_s *bbxs_synth_get_envelope(bbxs_synth_s *inst, uint8_t index) {
+bbxs_envelope_s *bbxs_synth_get_envelope(bbxs_synth_s *inst, bbxs_u8 index) {
     // if (index >= inst->envelope_count) return NULL;
     return inst->envelopes + index;
 }
@@ -409,11 +410,11 @@ bbxs_envelope_s *bbxs_synth_add_envelope(bbxs_synth_s *inst) {
     return new_env;
 }
 
-void bbxs_synth_remove_envelope(bbxs_synth_s *inst, uint8_t index) {
+void bbxs_synth_remove_envelope(bbxs_synth_s *inst, bbxs_u8 index) {
     if (index >= BBXS_MAX_ENVELOPE_COUNT) return;
     if (inst->envelope_count == 0) return;
 
-    for (uint8_t i = index; i < BBXS_MAX_ENVELOPE_COUNT - 1; i++) {
+    for (bbxs_u8 i = index; i < BBXS_MAX_ENVELOPE_COUNT - 1; i++) {
         inst->envelopes[i] = inst->envelopes[i + 1];
     }
 
@@ -450,31 +451,31 @@ void bbxs_synth_set_exstate(bbxs_synth_s *inst, const void *buffer) {
         vtable->inst_set_exstate(inst, buffer);
 }
 
-bbxs_serialize_status_e bbxs_synth_serialize_exstate(bbxs_synth_s *inst,
-                                                     bbxs_writer_f writer,
-                                                     void *userdata) {
+bbxs_status_e bbxs_synth_serialize_exstate(bbxs_synth_s *inst,
+                                           bbxs_writer_f writer,
+                                           void *userdata) {
     const synth_vtable_s *vtable = synth_vtables[inst->type];
     assert(vtable);
 
     if (vtable->inst_serialize_exstate)
         return vtable->inst_serialize_exstate(inst, writer, userdata);
 
-    return BBXS_SERIALIZE_STATUS_NO_DATA;
+    return BBXS_STATUS_SERIALIZE_NO_EXSTATE;
 }
 
-bbxs_serialize_status_e bbxs_synth_deserialize_exstate(bbxs_synth_s *inst,
-                                                       bbxs_reader_f reader,
-                                                       void *userdata) {
+bbxs_status_e bbxs_synth_deserialize_exstate(bbxs_synth_s *inst,
+                                             bbxs_reader_f reader,
+                                             void *userdata) {
     const synth_vtable_s *vtable = synth_vtables[inst->type];
     assert(vtable);
 
     if (vtable->inst_deserialize_exstate)
         return vtable->inst_deserialize_exstate(inst, reader, userdata);
 
-    return BBXS_SERIALIZE_STATUS_NO_DATA;
+    return BBXS_STATUS_SERIALIZE_NO_EXSTATE;
 }
 
-bbxs_voice_id bbxs_synth_begin_note(bbxs_synth_s *inst, int key,
+bbxs_voice_id bbxs_synth_begin_note(bbxs_synth_s *inst, bbxs_s16 key,
                                     double velocity, int32_t length) {
     const synth_vtable_s *vtable = synth_vtables[inst->type];
     assert(vtable);
@@ -519,7 +520,7 @@ double bbxs_ticks_fade_out(double setting) {
     return bbxs__ticks_fade_out(setting);
 }
 
-const char *env_index_names[] = {
+static const char *env_index_names[] = {
     "none",
     "note volume",      // BBXS_ENV_INDEX_NOTE_VOLUME
     "n. filter freqs",  // BBXS_ENV_INDEX_NOTE_FILTER_ALL_FREQS
@@ -572,15 +573,15 @@ const char **bbxs_envelope_curve_preset_names(void) {
 }
 
 const bbxs_envelope_compute_index_e *
-bbxs_synth_envelope_targets(bbxs_synth_type_e type, int *size) {
+bbxs_synth_envelope_targets(bbxs_synth_type_e type, size_t *size) {
     const synth_vtable_s *vtable = synth_vtables[type];
     assert(vtable);
 
-    *size = (int)vtable->envelope_target_count;
+    *size = vtable->envelope_target_count;
     return vtable->envelope_targets;
 }
 
-unsigned int bbxs_effect_param_count(bbxs_effect_type_e type) {
+bbxs_u32 bbxs_effect_param_count(bbxs_effect_type_e type) {
     const effect_vtable_s *vtable = effect_vtables[type];
     assert(vtable);
 
@@ -588,12 +589,11 @@ unsigned int bbxs_effect_param_count(bbxs_effect_type_e type) {
 }
 
 const bbxs_param_info_s *bbxs_effect_param_info(bbxs_effect_type_e type,
-                                                unsigned int index) {
+                                                bbxs_u32 index) {
     assert(effect_vtables[type]);
     assert(memcmp(effect_vtables[type]->param_info[index].id,
                   "\0\0\0\0\0\0\0\0", 8));
-    if (index >= effect_vtables[type]->param_count)
-        return NULL;
+    if (index >= effect_vtables[type]->param_count) return NULL;
 
     return &effect_vtables[type]->param_info[index];
 }
@@ -641,8 +641,8 @@ void bbxs_effect_set_userdata(bbxs_effect_s *effect, void *userdata) {
     effect->userdata = userdata;
 }
 
-void bbxs_effect_channel_info(bbxs_effect_type_e type, int *input,
-                              int *output) {
+void bbxs_effect_channel_info(bbxs_effect_type_e type, bbxs_u8 *input,
+                              bbxs_u8 *output) {
     const effect_vtable_s *vtable = effect_vtables[type];
     assert(vtable);
 
@@ -650,7 +650,8 @@ void bbxs_effect_channel_info(bbxs_effect_type_e type, int *input,
     *output = vtable->output_channel_count;
 }
 
-void bbxs_effect_set_sample_rate(bbxs_effect_s *effect, double sample_rate) {
+bbxs_status_e bbxs_effect_set_sample_rate(bbxs_effect_s *effect,
+                                          double sample_rate) {
     const effect_vtable_s *vtable = effect_vtables[effect->type];
     assert(vtable);
 
@@ -659,34 +660,39 @@ void bbxs_effect_set_sample_rate(bbxs_effect_s *effect, double sample_rate) {
         effect->sample_rate = sample_rate;
         if (vtable->effect_sample_rate_changed)
             vtable->effect_sample_rate_changed(effect, old_sr, sample_rate);
+        // TODO: check for allocation errors in sample_rate_changed
     }
+
+    return BBXS_STATUS_OK;
 }
 
 // void bbxs_effect_begin_transport(bbxs_effect_s *effect,
 //                                                 double beat, double bpm);
 
-static int effect_param_helper(const bbxs_effect_s *inst, uint32_t index,
-                               void **addr, bbxs_param_info_s *info) {
+static bbxs_status_e effect_param_helper(const bbxs_effect_s *inst,
+                                         bbxs_u32 index, void **addr,
+                                         bbxs_param_info_s *info) {
     const effect_vtable_s *vtable = effect_vtables[inst->type];
     assert(vtable);
 
-    if (index >= vtable->param_count) return 1;
+    if (index >= vtable->param_count) return BBXS_STATUS_FAIL;
     *info = vtable->param_info[index];
     *addr = (void *)(((uint8_t *)inst) + vtable->param_addresses[index]);
-    return 0;
+    return BBXS_STATUS_OK;
 }
 
-int bbxs_effect_set_param_int(bbxs_effect_s *inst, uint32_t param, int value) {
+bbxs_status_e bbxs_effect_set_param_int(bbxs_effect_s *inst, bbxs_u32 param,
+                                        bbxs_s32 value) {
     PARAM_HELPER(effect_param_helper, set_param_int, inst, param, value);
 }
 
-int bbxs_effect_set_param_double(bbxs_effect_s *inst, uint32_t param,
-                                 double value) {
+bbxs_status_e bbxs_effect_set_param_double(bbxs_effect_s *inst, bbxs_u32 param,
+                                           double value) {
     PARAM_HELPER(effect_param_helper, set_param_double, inst, param, value);
 }
 
-int bbxs_effect_get_param_int(const bbxs_effect_s *inst, uint32_t param,
-                              int *value) {
+bbxs_status_e bbxs_effect_get_param_int(const bbxs_effect_s *inst,
+                                        bbxs_u32 param, bbxs_s32 *value) {
     PARAM_HELPER(effect_param_helper, get_param_int, inst, param, value);
 }
 
@@ -703,8 +709,8 @@ int bbxs_effect_get_param_int(const bbxs_effect_s *inst, uint32_t param,
  * @param[out] value  The output value.
  * @return 0 on success, and 1 on failure.
  */
-int bbxs_effect_get_param_double(const bbxs_effect_s *inst, uint32_t param,
-                                 double *value) {
+bbxs_status_e bbxs_effect_get_param_double(const bbxs_effect_s *inst,
+                                           bbxs_u32 param, double *value) {
     PARAM_HELPER(effect_param_helper, get_param_double, inst, param, value);
 }
 
@@ -815,8 +821,8 @@ const char *const *bbxs_get_noise_waveform_names(void) {
     return bbxs__noise_waveform_names;
 }
 
-void bbxs_get_chip_waveform(bbxs_context_s *ctx, int index, int integrated,
-                            bbxs_waveform_data_s *data) {
+void bbxs_get_chip_waveform(bbxs_context_s *ctx, bbxs_u32 index,
+                            bbxs_bool integrated, bbxs_waveform_data_s *data) {
     wavetable_desc_s *wavetable_list;
     if (integrated)
         wavetable_list = ctx->wavetables.chip_wavetables;
@@ -829,7 +835,7 @@ void bbxs_get_chip_waveform(bbxs_context_s *ctx, int index, int integrated,
     data->length = desc->length;
 }
 
-void bbxs_get_noise_waveform(bbxs_context_s *ctx, int index,
+void bbxs_get_noise_waveform(bbxs_context_s *ctx, bbxs_u32 index,
                              bbxs_waveform_data_s *data) {
     noise_wavetable_s *desc = &ctx->wavetables.noise_wavetables[index];
     data->expression = desc->expression;

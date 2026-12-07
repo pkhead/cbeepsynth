@@ -26,6 +26,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 #include <stddef.h>
 #include <stdint.h>
 
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -66,6 +67,17 @@ extern "C" {
 
 #define BBXS_USE_NOTE_SIZE NAN
 #define BBXS_NOTE_LENGTH_UNKNOWN -1
+
+typedef uint8_t bbxs_u8;
+typedef int8_t bbxs_s8;
+typedef uint16_t bbxs_u16;
+typedef int16_t bbxs_s16;
+typedef uint32_t bbxs_u32;
+typedef int32_t bbxs_s32;
+typedef uint64_t bbxs_u64;
+typedef int64_t bbxs_s64;
+typedef unsigned int bbxs_uint;
+typedef uint8_t bbxs_bool;
 
 typedef enum bbxs_synth_type {
     BBXS_SYNTH_CHIP,
@@ -242,21 +254,41 @@ typedef enum bbxs_envelope_compute_index {
     BBXS_ENV_INDEX_COUNT
 } bbxs_envelope_compute_index_e;
 
-typedef enum bbxs_serialize_status {
-    BBXS_SERIALIZE_STATUS_OK,
-    BBXS_SERIALIZE_STATUS_NO_DATA,
-    BBXS_SERIALIZE_STATUS_INVALID,
-    BBXS_SERIALIZE_STATUS_IO_ERROR,
-} bbxs_serialize_status_e;
+typedef enum bbxs_status {
+    /**
+     * The operation completed successfully.
+     */
+    BBXS_STATUS_OK,
+    /**
+     * Generic failure message.
+     */
+    BBXS_STATUS_FAIL,
+    /**
+     * The given input was invalid.
+     */
+    BBXS_STATUS_INVALID,
+    /**
+     * An error occurred when trying to allocate memory.
+     */
+    BBXS_STATUS_MEM_ERROR,
+    /**
+     * An I/O error or unexpected end-of-stream occurred.
+     */
+    BBXS_STATUS_IO_ERROR,
+    /**
+     * The synth type does not any exstate.
+     */
+    BBXS_STATUS_SERIALIZE_NO_EXSTATE,
+} bbxs_status_e;
 
 typedef struct bbxs_envelope {
     bbxs_envelope_compute_index_e index;
-    uint8_t curve_preset;
+    bbxs_u8 curve_preset;
 } bbxs_envelope_s;
 
 typedef struct bbxs_param_info {
     bbxs_param_type_e type;
-    uint32_t flags; // bbxs_param_flags_e
+    bbxs_u32 flags; // bbxs_param_flags_e
 
     const char *name;
     const char *group;
@@ -276,8 +308,8 @@ typedef struct bbxs_param_info {
 typedef struct bbxs_vibrato_params {
     double depth; // in beepbox code, this was quantized to increments of 0.04
     double speed;
-    int delay; // in ticks, I think?
-    uint8_t type;
+    bbxs_u8 delay; // in ticks, I think?
+    bbxs_u8 type;
 } bbxs_vibrato_params_s;
 
 typedef struct bbxs_tick_ctx {
@@ -311,7 +343,7 @@ typedef struct bbxs_tick_ctx {
      *
      * @note This is only used for the bitcrusher effect.
      */
-    int base_pitch;
+    bbxs_s16 base_pitch;
 
     /**
      * This controls the "note size" envelope source for all participating
@@ -361,7 +393,7 @@ typedef struct bbxs_effect bbxs_effect_s;
 typedef void *(*bbxs_malloc_f)(size_t size, void *userdata);
 typedef void (*bbxs_mfree_f)(void *ptr, void *userdata);
 
-typedef int8_t bbxs_voice_id;
+typedef bbxs_s8 bbxs_voice_id;
 
 typedef struct bbxs_allocator {
     bbxs_malloc_f alloc;
@@ -388,7 +420,8 @@ typedef void (*bbxs_log_f)(bbxs_log_severity_e severity, const char *msg,
  * @param userdata An opaque pointer supplied by the user.
  * @return 0 to indicate success. Non-zero on failure.
  */
-typedef int (*bbxs_writer_f)(const void *data, size_t size, void *userdata);
+typedef bbxs_s32 (*bbxs_writer_f)(const void *data, size_t size,
+                                  void *userdata);
 
 /**
  * @brief Callback to read from a stream.
@@ -399,7 +432,7 @@ typedef int (*bbxs_writer_f)(const void *data, size_t size, void *userdata);
  * @return 0 to indicate that all desired bytes were successfully read. Non-zero
  *         otherwise.
  */
-typedef int (*bbxs_reader_f)(void *data, size_t size, void *userdata);
+typedef bbxs_s32 (*bbxs_reader_f)(void *data, size_t size, void *userdata);
 
 typedef struct bbxs_synth_callbacks {
     /**
@@ -420,8 +453,8 @@ typedef struct bbxs_synth_callbacks {
  * @param[out] minor Minor version number
  * @param[out] revision Revision version number
  */
-BBXS_API void bbxs_version(uint32_t *major, uint32_t *minor,
-                           uint32_t *revision);
+BBXS_API void bbxs_version(bbxs_u16 *major, bbxs_u16 *minor,
+                           bbxs_u16 *revision);
 
 /**
  * @brief Create a new context.
@@ -447,7 +480,7 @@ BBXS_API void bbxs_version(uint32_t *major, uint32_t *minor,
  * @return Pointer to the newly created bbxs_context struct.
  * */
 BBXS_API bbxs_context_s *bbxs_context_new(const bbxs_allocator_s *alloc,
-                                          uint64_t random_seed);
+                                          bbxs_u64 random_seed);
 
 /**
  * @brief Destroy a context.
@@ -480,7 +513,7 @@ BBXS_API void bbxs_set_log_func(bbxs_context_s *ctx, bbxs_log_f log_func,
  * @param type The BBXS_SYNTH_* enum that identifies the instrument type.
  * @return The number of parameters the instrument type has.
  */
-BBXS_API unsigned int bbxs_synth_param_count(bbxs_synth_type_e type);
+BBXS_API bbxs_u32 bbxs_synth_param_count(bbxs_synth_type_e type);
 
 /**
  * @brief Obtain information for a specific parameter of an instrument type.
@@ -492,7 +525,7 @@ BBXS_API unsigned int bbxs_synth_param_count(bbxs_synth_type_e type);
  * parameter. NULL if the index given is invalid.
  */
 BBXS_API const bbxs_param_info_s *bbxs_synth_param_info(bbxs_synth_type_e type,
-                                                        unsigned int index);
+                                                        bbxs_u32 index);
 
 /**
  * @brief Allocate a new synth instance of a given type.
@@ -592,10 +625,10 @@ BBXS_API void bbxs_synth_begin_transport(bbxs_synth_s *inst, double beat,
  * @param param The BBXS_PARAM_* or BBXS_{inst}_PARAM_* enum that
  * identifies the parameter.
  * @param value The value to set the parameter to.
- * @return 0 on success, and 1 on failure.
+ * @return BBXS_STATUS_OK on success. Error code on failure.
  */
-BBXS_API int bbxs_synth_set_param_int(bbxs_synth_s *inst, uint32_t param,
-                                      int value);
+BBXS_API bbxs_status_e bbxs_synth_set_param_int(bbxs_synth_s *inst,
+                                                bbxs_u32 param, bbxs_s32 value);
 
 /**
  * @brief Set an instrument's parameter to a floating-point value.
@@ -610,10 +643,11 @@ BBXS_API int bbxs_synth_set_param_int(bbxs_synth_s *inst, uint32_t param,
  * @param param The BBXS_PARAM_* or BBXS_{inst}_PARAM_* enum that
  * identifies the parameter.
  * @param value The value to set the parameter to.
- * @return 0 on success, and 1 on failure.
+ * @return BBXS_STATUS_OK on success. Error code on failure.
  */
-BBXS_API int bbxs_synth_set_param_double(bbxs_synth_s *inst, uint32_t param,
-                                         double value);
+BBXS_API bbxs_status_e bbxs_synth_set_param_double(bbxs_synth_s *inst,
+                                                   bbxs_u32 param,
+                                                   double value);
 
 /**
  * @brief Get the value of an instrument's parameter as an integer value.
@@ -628,10 +662,11 @@ BBXS_API int bbxs_synth_set_param_double(bbxs_synth_s *inst, uint32_t param,
  * @param      param The BBXS_PARAM_* or BBXS_{inst}_PARAM_* enum that
  *                   identifies the parameter.
  * @param[out] value The output value.
- * @return 0 on success, and 1 on failure.
+ * @return BBXS_STATUS_OK on success. Non-zero value on failure.
  */
-BBXS_API int bbxs_synth_get_param_int(const bbxs_synth_s *inst, uint32_t param,
-                                      int *value);
+BBXS_API bbxs_status_e bbxs_synth_get_param_int(const bbxs_synth_s *inst,
+                                                bbxs_u32 param,
+                                                bbxs_s32 *value);
 
 /**
  * @brief Get the value of an instrument's parameter as a double-precision
@@ -643,10 +678,11 @@ BBXS_API int bbxs_synth_get_param_int(const bbxs_synth_s *inst, uint32_t param,
  * @param      param The BBXS_PARAM_* or BBXS_{inst}_PARAM_* enum that
  *                   identifies the parameter.
  * @param[out] value The output value.
- * @return 0 on success, and 1 on failure.
+ * @return BBXS_STATUS_OK on success. Non-zero value on failure.
  */
-BBXS_API int bbxs_synth_get_param_double(const bbxs_synth_s *inst,
-                                         uint32_t param, double *value);
+BBXS_API bbxs_status_e bbxs_synth_get_param_double(const bbxs_synth_s *inst,
+                                                   bbxs_u32 param,
+                                                   double *value);
 
 /**
  * @brief Get the parameter index of a note effect toggle.
@@ -657,7 +693,7 @@ BBXS_API int bbxs_synth_get_param_double(const bbxs_synth_s *inst,
  * @param type The BBXS_SYNTHFX_* enum that identifies the note effect type.
  * @return The parameter index on success, and UINT32_MAX on failure.
  */
-BBXS_API uint32_t bbxs_synth_effect_toggle_param(bbxs_synthfx_type_e type);
+BBXS_API bbxs_u32 bbxs_synth_effect_toggle_param(bbxs_synthfx_type_e type);
 
 /**
  * @brief Get the list of possible envelope targets for a given instrument type.
@@ -668,7 +704,7 @@ BBXS_API uint32_t bbxs_synth_effect_toggle_param(bbxs_synthfx_type_e type);
  * @return List of envelope target indices.
  */
 BBXS_API const bbxs_envelope_compute_index_e *
-bbxs_synth_envelope_targets(bbxs_synth_type_e type, int *size);
+bbxs_synth_envelope_targets(bbxs_synth_type_e type, size_t *size);
 
 /**
  * @brief Get the number of active envelopes for an instrument.
@@ -676,9 +712,7 @@ bbxs_synth_envelope_targets(bbxs_synth_type_e type, int *size);
  * @param inst Pointer to the instrument.
  * @return The number of active envelopes.
  */
-BBXS_API uint8_t bbxs_synth_envelope_count(const bbxs_synth_s *inst);
-// note: envelopes are stored contiguously and in order, so it is valid to treat
-// the return value as an array.
+BBXS_API bbxs_u8 bbxs_synth_envelope_count(const bbxs_synth_s *inst);
 
 /**
  * @brief Get the contiguous list of envelope configurations, starting from an
@@ -695,7 +729,7 @@ BBXS_API uint8_t bbxs_synth_envelope_count(const bbxs_synth_s *inst);
  * @param index The index to the envelope configuration.
  */
 BBXS_API bbxs_envelope_s *bbxs_synth_get_envelope(bbxs_synth_s *inst,
-                                                  uint8_t index);
+                                                  bbxs_u8 index);
 
 /**
  * @brief Add a new envelope to an instrument.
@@ -725,7 +759,7 @@ BBXS_API bbxs_envelope_s *bbxs_synth_add_envelope(bbxs_synth_s *inst);
  * @param inst  Pointer to the instrument.
  * @param index The index of the envelope to remove
  */
-BBXS_API void bbxs_synth_remove_envelope(bbxs_synth_s *inst, uint8_t index);
+BBXS_API void bbxs_synth_remove_envelope(bbxs_synth_s *inst, bbxs_u8 index);
 
 /**
  * @brief Clears all the active envelopes of an instrument.
@@ -774,10 +808,12 @@ BBXS_API void bbxs_synth_set_exstate(bbxs_synth_s *inst, const void *buffer);
  * @param inst     Pointer to the synth instance.
  * @param writer   Writer callback function.
  * @param userdata Opaque pointer to pass to the writer function.
- * @return @ref bbxs_serialize_status_e indicating return status.
+ * @return @ref BBXS_STATUS_OK, @ref BBXS_STATUS_INVALID,
+ *         @ref BBXS_STATUS_IO_ERROR, or @ref BBXS_STATUS_SERIALIZE_NO_EXSTATE.
  */
-BBXS_API bbxs_serialize_status_e bbxs_synth_serialize_exstate(
-    bbxs_synth_s *inst, bbxs_writer_f writer, void *userdata);
+BBXS_API bbxs_status_e bbxs_synth_serialize_exstate(bbxs_synth_s *inst,
+                                                    bbxs_writer_f writer,
+                                                    void *userdata);
 
 /**
  * @brief Deserialize exstate from a stream.
@@ -785,10 +821,12 @@ BBXS_API bbxs_serialize_status_e bbxs_synth_serialize_exstate(
  * @param inst     Pointer to the synth instance.
  * @param reader   Reader callback function.
  * @param userdata Opaque pointer to pass to the reader function.
- * @return @ref bbxs_serialize_status_e indicating return status.
+ * @return @ref BBXS_STATUS_OK, @ref BBXS_STATUS_INVALID,
+ *         @ref BBXS_STATUS_IO_ERROR, or @ref BBXS_STATUS_SERIALIZE_NO_EXSTATE.
  */
-BBXS_API bbxs_serialize_status_e bbxs_synth_deserialize_exstate(
-    bbxs_synth_s *inst, bbxs_reader_f reader, void *userdata);
+BBXS_API bbxs_status_e bbxs_synth_deserialize_exstate(bbxs_synth_s *inst,
+                                                      bbxs_reader_f reader,
+                                                      void *userdata);
 
 /**
  * @brief Send a note on event to an instrument.
@@ -814,8 +852,8 @@ BBXS_API bbxs_serialize_status_e bbxs_synth_deserialize_exstate(
  *                 if unknown.
  * @returns The ID of the newly created voice.
  */
-BBXS_API bbxs_voice_id bbxs_synth_begin_note(bbxs_synth_s *inst, int key,
-                                             double velocity, int32_t length);
+BBXS_API bbxs_voice_id bbxs_synth_begin_note(bbxs_synth_s *inst, bbxs_s16 key,
+                                             double velocity, bbxs_s32 length);
 
 /**
  * @brief Send a note off event to an instrument.
@@ -882,11 +920,11 @@ BBXS_API void bbxs_synth_run(bbxs_synth_s *inst, float *output,
  * @brief Obtain the number of parameters for a given effect type.
  *
  * @note This function's behavior is undefined if the type given is invalid.
- * 
+ *
  * @param type The BBXS_EFFECT_* enum that identifies the effect type.
  * @return The number of parameters the effect type has.
  */
-BBXS_API unsigned int bbxs_effect_param_count(bbxs_effect_type_e type);
+BBXS_API bbxs_u32 bbxs_effect_param_count(bbxs_effect_type_e type);
 
 /**
  * @brief Get channel count info for a given effect type.
@@ -900,8 +938,8 @@ BBXS_API unsigned int bbxs_effect_param_count(bbxs_effect_type_e type);
  * @param[out] inputs The number of input channels for the given type.
  * @param[out] outputs The number of output channels for the given type.
  */
-BBXS_API void bbxs_effect_channel_info(bbxs_effect_type_e type, int *inputs,
-                                       int *outputs);
+BBXS_API void bbxs_effect_channel_info(bbxs_effect_type_e type, bbxs_u8 *inputs,
+                                       bbxs_u8 *outputs);
 
 /**
  * @brief Obtain information for a specific parameter of an effect type.
@@ -914,7 +952,7 @@ BBXS_API void bbxs_effect_channel_info(bbxs_effect_type_e type, int *inputs,
  * parameter. NULL if the index given is invalid.
  */
 BBXS_API const bbxs_param_info_s *
-bbxs_effect_param_info(bbxs_effect_type_e type, unsigned int index);
+bbxs_effect_param_info(bbxs_effect_type_e type, bbxs_u32 index);
 
 /**
  * @brief Allocate a new effect instance of a given type.
@@ -970,9 +1008,10 @@ BBXS_API void bbxs_effect_set_userdata(bbxs_effect_s *effect, void *userdata);
  *
  * @param effect      Pointer to the effect instance.
  * @param sample_rate The sample rate in Hz.
+ * @return BBXS_STATUS_OK on success. Error code on failure.
  */
-BBXS_API void bbxs_effect_set_sample_rate(bbxs_effect_s *effect,
-                                          double sample_rate);
+BBXS_API bbxs_status_e bbxs_effect_set_sample_rate(bbxs_effect_s *effect,
+                                                   double sample_rate);
 
 // /**
 //  * @brief Signal to an effect instance that transport playback has started.
@@ -999,10 +1038,11 @@ BBXS_API void bbxs_effect_set_sample_rate(bbxs_effect_s *effect,
  * @param param  The BBXS_{effect}_PARAM_* enum that identifies the
  * parameter.
  * @param value  The value to set the parameter to.
- * @return 0 on success, and 1 on failure.
+ * @return BBXS_STATUS_OK on success. Error code on failure.
  */
-BBXS_API int bbxs_effect_set_param_int(bbxs_effect_s *effect, uint32_t param,
-                                       int value);
+BBXS_API bbxs_status_e bbxs_effect_set_param_int(bbxs_effect_s *effect,
+                                                 bbxs_u32 param,
+                                                 bbxs_s32 value);
 
 /**
  * @brief Set an effect's parameter to a floating-point value.
@@ -1017,10 +1057,11 @@ BBXS_API int bbxs_effect_set_param_int(bbxs_effect_s *effect, uint32_t param,
  * @param param  The BBXS_{effect}_PARAM_* enum that identifies the
  * parameter.
  * @param value  The value to set the parameter to.
- * @return 0 on success, and 1 on failure.
+ * @return BBXS_STATUS_OK on success. Error code on failure.
  */
-BBXS_API int bbxs_effect_set_param_double(bbxs_effect_s *inst, uint32_t param,
-                                          double value);
+BBXS_API bbxs_status_e bbxs_effect_set_param_double(bbxs_effect_s *inst,
+                                                    bbxs_u32 param,
+                                                    double value);
 
 /**
  * @brief Get the value of an effect instance's parameter as an integer value.
@@ -1035,10 +1076,11 @@ BBXS_API int bbxs_effect_set_param_double(bbxs_effect_s *inst, uint32_t param,
  * @param      param  The BBXS_{effect}_PARAM_* enum that identifies the
  *                    parameter.
  * @param[out] value  The output value.
- * @return 0 on success, and 1 on failure.
+ * @return BBXS_STATUS_OK on success. Error code on failure.
  */
-BBXS_API int bbxs_effect_get_param_int(const bbxs_effect_s *inst,
-                                       uint32_t param, int *value);
+BBXS_API bbxs_status_e bbxs_effect_get_param_int(const bbxs_effect_s *inst,
+                                                 bbxs_u32 param,
+                                                 bbxs_s32 *value);
 
 /**
  * @brief Get the value of an effect instance's parameter as a floating-point
@@ -1053,10 +1095,11 @@ BBXS_API int bbxs_effect_get_param_int(const bbxs_effect_s *inst,
  * @param      param  The BBXS_{effect}_PARAM_* enum that identifies the
  * parameter.
  * @param[out] value  The output value.
- * @return 0 on success, and 1 on failure.
+ * @return BBXS_STATUS_OK on success. Error code on failure.
  */
-BBXS_API int bbxs_effect_get_param_double(const bbxs_effect_s *effect,
-                                          uint32_t param, double *value);
+BBXS_API bbxs_status_e bbxs_effect_get_param_double(const bbxs_effect_s *effect,
+                                                    bbxs_u32 param,
+                                                    double *value);
 
 /**
  * @brief Clear any feedback/delay systems.
@@ -1253,8 +1296,8 @@ BBXS_API const char *const *bbxs_get_noise_waveform_names(void);
  * @param [out] data       Pointer to waveform data structure which will be
  *                         filled.
  */
-BBXS_API void bbxs_get_chip_waveform(bbxs_context_s *ctx, int index,
-                                     int integrated,
+BBXS_API void bbxs_get_chip_waveform(bbxs_context_s *ctx, bbxs_u32 index,
+                                     bbxs_bool integrated,
                                      bbxs_waveform_data_s *data);
 
 /**
@@ -1267,7 +1310,7 @@ BBXS_API void bbxs_get_chip_waveform(bbxs_context_s *ctx, int index,
  * @param [out] data       Pointer to waveform data structure which will be
  *                         filled.
  */
-BBXS_API void bbxs_get_noise_waveform(bbxs_context_s *ctx, int index,
+BBXS_API void bbxs_get_noise_waveform(bbxs_context_s *ctx, bbxs_u32 index,
                                       bbxs_waveform_data_s *data);
 
 #ifdef __cplusplus
